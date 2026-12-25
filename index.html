@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e20">
+<meta name="description" content="Pong, Pool en Race in één gamehal. Speel op je eigen scherm of gebruik je telefoon als controller.">
+<title>JOHO-Gaming</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JOHO-Gaming">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face{font-family:"Tilt Neon";src:url(fonts/tilt-neon-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Bungee;src:url(fonts/bungee-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--nacht:#0a0e20;--kast:#121a38;--rand:#8fa2dd;--zacht:#dbe4ff}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;background:var(--nacht)}
+body{margin:0;min-height:100%;color:#fff;font:500 17px/1.4 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+.pong{--k:#ff8a1f;--op:#2b1200}.pool{--k:#35d07f;--op:#03230f}.race{--k:#25d0e6;--op:#01262b}
+#hal{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:18px;
+  padding:calc(18px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+header{text-align:center}
+h1{margin:0;font:400 clamp(44px,8vw,84px)/1 "Tilt Neon",sans-serif;color:#fff3dc;text-shadow:0 0 8px #ff8a1f,0 0 26px #ff8a1f,0 0 60px #d95f00}
+header p{margin:10px 0 0;font-size:20px;color:var(--zacht)}
+main{width:100%;max-width:1060px;display:grid;grid-template-columns:repeat(3,minmax(0,300px));justify-content:space-around;gap:28px}
+
+/* speelkast */
+.kast h2{margin:0;padding:12px 0;text-align:center;font:400 32px/1 Bungee,sans-serif;color:var(--op);background:var(--k);border-radius:12px 12px 0 0;box-shadow:0 0 34px color-mix(in srgb,var(--k) 55%,transparent)}
+.scherm{display:block;padding:16px;background:var(--kast);border:solid var(--k);border-width:0 6px}
+.beeld{display:block;position:relative;aspect-ratio:8/5;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #060916,0 0 22px color-mix(in srgb,var(--k) 40%,transparent)}
+.beeld img{display:block;width:100%;height:100%;object-fit:cover}
+.beeld::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.16) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 30px rgba(0,0,0,.6)}
+.paneel{display:block;width:calc(100% + 24px);margin:0 -12px;height:auto}
+.voet{padding:16px 18px 18px;display:grid;gap:10px;background:var(--kast);border:solid var(--k);border-width:0 6px 6px}
+.voet p{margin:0;text-align:center;font-size:16px;color:var(--zacht)}
+.knop{display:grid;place-items:center;min-height:50px;padding:6px 12px;border:2px solid var(--rand);border-radius:10px;background:transparent;color:#fff;font:700 17px/1.2 Barlow,sans-serif;text-decoration:none;text-align:center;cursor:pointer}
+.knop.vol{background:var(--k);border-color:var(--k);color:var(--op);font-size:20px}
+.knop:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.app{border:0;background:none;color:var(--zacht);font:500 16px/1.3 Barlow,sans-serif;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 12px;cursor:pointer}
+
+/* uitleg */
+dialog{width:min(860px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:22px;overflow:auto;border:3px solid var(--k,#8fa2dd);border-radius:18px;background:#0f1733;color:#fff}
+dialog::backdrop{background:rgba(5,7,16,.78)}
+.kop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+dialog h2{margin:0;font:400 32px/1.1 "Tilt Neon",sans-serif}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.tabs button{min-height:48px;border:3px solid var(--k);border-radius:10px;background:transparent;color:#fff;font:400 20px/1 Bungee,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--k);color:var(--op)}
+.manieren{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+.manier{padding:18px 20px 20px;border-radius:14px;background:#1a2652}
+.manier svg{display:block;width:150px;height:auto}
+.manier h3{margin:10px 0 12px;font-size:22px;line-height:1.2}
+ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:11px}
+li{counter-increment:s;position:relative;padding-left:42px;min-height:30px;font-size:18px;line-height:1.35}
+li::before{content:counter(s);position:absolute;left:0;top:-2px;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center;font-weight:700;color:#0a0e20;background:var(--k,#ffd34d)}
+.tip{margin:14px 0 16px;color:var(--zacht)}
+#app{--k:#ffd34d}
+
+@media (min-width:601px) and (max-width:900px){main{gap:22px}.scherm{padding:10px}.kast h2{font-size:26px}.voet{padding:14px 10px}}
+@media (min-width:601px) and (max-height:760px){.wrap{gap:12px}h1{font-size:52px}header p{margin-top:4px;font-size:17px}main{grid-template-columns:repeat(3,minmax(0,250px))}.kast h2{font-size:24px;padding:9px 0}.scherm{padding:10px}.voet{padding:10px 12px 12px;gap:8px}.voet p{display:none}.knop{min-height:44px}}
+@media (max-width:600px){
+  .wrap{justify-content:flex-start;gap:20px}
+  main{grid-template-columns:minmax(0,420px);justify-content:center;gap:22px}
+  .kast h2{font-size:26px;padding:9px 0}.scherm{padding:0;border-width:0 4px}.beeld{aspect-ratio:2.3;border-radius:0;box-shadow:none}.race .beeld img{object-position:50% 85%}
+  .paneel,.voet p{display:none}.voet{grid-template-columns:1fr 1fr;padding:12px;border-width:0 4px 4px;border-radius:0 0 12px 12px}
+  .knop.vol{font-size:18px}dialog{padding:16px}.tabs button{font-size:17px}dialog h2{font-size:27px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .buis{animation:flik 7s infinite}.buis.b{animation-delay:-3s}
+  @keyframes flik{0%,91%,94%,100%{opacity:1}92%{opacity:.45}93%{opacity:.9}}
+}
+</style>
+</head>
+<body>
+<svg id="hal" aria-hidden="true" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="wand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0e20"/><stop offset="1" stop-color="#1b2a5a"/></linearGradient>
+<linearGradient id="vloer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2c5c"/><stop offset="1" stop-color="#080b19"/></linearGradient>
+<filter id="gloed" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="zacht" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="20"/></filter>
+<g id="kast"><path d="M0 0h70v26l-8 8v52l14 16v14l-6 4v100H0z" fill="#0c1330"/><rect x="7" y="6" width="54" height="15" rx="2" fill="currentColor" opacity=".9"/><rect x="9" y="38" width="46" height="42" rx="3" fill="currentColor" opacity=".45"/><path d="M14 98h42" stroke="currentColor" stroke-width="4" stroke-dasharray="4 7" opacity=".8"/></g>
+</defs>
+<rect width="1180" height="660" fill="url(#wand)"/>
+<path d="M0 0L430 210H750L1180 0z" fill="#070a18"/>
+<rect x="430" y="210" width="320" height="250" fill="#14204a"/>
+<g fill="none" stroke-width="5" stroke-linecap="round">
+<g filter="url(#gloed)"><path class="buis" d="M90 0L455 200" stroke="#ff8a1f"/><path class="buis b" d="M1090 0L725 200" stroke="#25d0e6"/><path d="M330 0L520 200M850 0L660 200" stroke="#ffd34d"/></g>
+<path class="buis" d="M90 0L455 200" stroke="#ffc48a"/><path class="buis b" d="M1090 0L725 200" stroke="#a9f3fb"/><path d="M330 0L520 200M850 0L660 200" stroke="#fff0be" stroke-width="3"/>
+</g>
+<path d="M0 640L430 460H750L1180 640V820H0z" fill="url(#vloer)"/>
+<g stroke="#3d569f" stroke-width="1.5" opacity=".55"><path d="M430 460L-200 820M494 460L130 820M558 460L430 820M622 460L750 820M686 460L1050 820M750 460L1380 820M320 506H860M205 555H975M60 615H1120M0 690H1180M0 770H1180"/></g>
+<g filter="url(#zacht)" opacity=".45"><ellipse cx="80" cy="650" rx="120" ry="16" fill="#25d0e6"/><ellipse cx="1110" cy="650" rx="120" ry="16" fill="#ff8a1f"/><ellipse cx="320" cy="525" rx="90" ry="10" fill="#ff5a4d"/><ellipse cx="860" cy="525" rx="90" ry="10" fill="#35d07f"/><ellipse cx="590" cy="475" rx="160" ry="9" fill="#ffd34d"/></g>
+<g color="#ff8a1f"><use href="#kast" transform="translate(445 285) scale(.8)"/><use href="#kast" transform="translate(520 285) scale(.8)" color="#25d0e6"/><use href="#kast" transform="translate(595 285) scale(.8)" color="#ffd34d"/><use href="#kast" transform="translate(670 285) scale(.8)" color="#ff5a4d"/>
+<use href="#kast" transform="translate(290 268) scale(1.12)" color="#ff5a4d"/><use href="#kast" transform="translate(890 268) scale(-1.12 1.12)" color="#35d07f"/>
+<use href="#kast" transform="translate(150 255) scale(1.4)" color="#ffd34d"/><use href="#kast" transform="translate(1030 255) scale(-1.4 1.4)" color="#ff5a4d"/>
+<use href="#kast" transform="translate(-20 235) scale(1.85)" color="#25d0e6"/><use href="#kast" transform="translate(1200 235) scale(-1.85 1.85)"/></g>
+</svg>
+
+<div class="wrap">
+<header><h1>JOHO-Gaming</h1><p>Kies je kast en speel</p></header>
+<main>
+<section class="kast pong">
+<h2>PONG</h2>
+<a class="scherm" href="../Pong/" tabindex="-1" aria-hidden="true"><span class="beeld"><img src="img/pong.jpg" alt="" width="640" height="400"></span></a>
+<svg class="paneel" aria-hidden="true" viewBox="0 0 330 58"><path d="M15 0H315L330 44V58H0V44z" fill="#26325f"/><path d="M0 44H330V58H0z" fill="#ff8a1f"/><path d="M80 28V10" stroke="#c9d3f5" stroke-width="5"/><circle cx="80" cy="10" r="9" fill="#ff5a4d"/><ellipse cx="205" cy="24" rx="13" ry="8" fill="#ffd34d"/><ellipse cx="243" cy="24" rx="13" ry="8" fill="#25d0e6"/></svg>
+<div class="voet"><p>Alleen of met z'n tweeën</p><a class="knop vol" href="../Pong/" aria-label="Pong spelen">Spelen</a><button class="knop" type="button" data-uitleg="pong" aria-label="Hoe werkt Pong?">Hoe werkt het?</button></div>
+</section>
+<section class="kast pool">
+<h2>POOL</h2>
+<a class="scherm" href="pool/" tabindex="-1" aria-hidden="true"><span class="beeld"><img src="img/pool.jpg" alt="" width="640" height="400"></span></a>
+<svg class="paneel" aria-hidden="true" viewBox="0 0 330 58"><path d="M15 0H315L330 44V58H0V44z" fill="#26325f"/><path d="M0 44H330V58H0z" fill="#35d07f"/><path d="M60 26H215" stroke="#e8c07a" stroke-width="6" stroke-linecap="round"/><circle cx="244" cy="25" r="11" fill="#fff"/></svg>
+<div class="voet"><p>Alleen of met z'n tweeën</p><a class="knop vol" href="pool/" aria-label="Pool spelen">Spelen</a><button class="knop" type="button" data-uitleg="pool" aria-label="Hoe werkt Pool?">Hoe werkt het?</button></div>
+</section>
+<section class="kast race">
+<h2>RACE</h2>
+<a class="scherm" href="../race/" tabindex="-1" aria-hidden="true"><span class="beeld"><img src="img/race.jpg" alt="" width="640" height="400"></span></a>
+<svg class="paneel" aria-hidden="true" viewBox="0 0 330 58"><path d="M15 0H315L330 44V58H0V44z" fill="#26325f"/><path d="M0 44H330V58H0z" fill="#25d0e6"/><ellipse cx="165" cy="21" rx="46" ry="16" fill="none" stroke="#0b1024" stroke-width="9"/><path d="M121 21H209" stroke="#0b1024" stroke-width="7"/><circle cx="165" cy="21" r="8" fill="#ff5a4d"/></svg>
+<div class="voet"><p>Alleen of met z'n tweeën</p><a class="knop vol" href="../race/" aria-label="Race spelen">Spelen</a><button class="knop" type="button" data-uitleg="race" aria-label="Hoe werkt Race?">Hoe werkt het?</button></div>
+</section>
+</main>
+<button class="app" type="button" id="appKnop">Zet JOHO-Gaming als app op je beginscherm</button>
+</div>
+
+<dialog id="uitleg" aria-labelledby="uKop">
+<div class="kop"><h2 id="uKop">Hoe werkt het?</h2><button class="knop" type="button" data-dicht>Sluiten</button></div>
+<div class="tabs"><button type="button" class="pong" data-tab="pong">PONG</button><button type="button" class="pool" data-tab="pool">POOL</button><button type="button" class="race" data-tab="race">RACE</button></div>
+<div id="inhoud"></div>
+<a class="knop vol" id="uSpeel" href="../Pong/">Spelen</a>
+</dialog>
+
+<dialog id="app" aria-labelledby="aKop">
+<div class="kop"><h2 id="aKop">Als app op je beginscherm</h2><button class="knop" type="button" data-dicht>Sluiten</button></div>
+<div class="manieren" style="margin-top:16px">
+<section class="manier"><h3 style="margin-top:0">iPhone en iPad</h3><ol><li>Open deze pagina in Safari.</li><li>Tik op de deelknop, het vierkantje met de pijl omhoog.</li><li>Kies <b>Zet op beginscherm</b>.</li></ol></section>
+<section class="manier"><h3 style="margin-top:0">Android</h3><ol><li>Open deze pagina in Chrome.</li><li>Tik op de drie puntjes rechtsboven.</li><li>Kies <b>Toevoegen aan startscherm</b>.</li></ol></section>
+</div>
+</dialog>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+/* Uitleg per spel. Aanpassen? Wijzig alleen de teksten hieronder. */
+const ZELF='Op dit apparaat',TEL='Met je telefoon erbij';
+const SPEL={
+  pong:{naam:'Pong',link:'../Pong/',tip:'Speel je met z\'n tweeën met telefoons? Dan krijgt elke speler een eigen QR-code.',manieren:[
+    [ZELF,['Houd je apparaat dwars en laat <b>Aanraken</b> aanstaan.','Kies een niveau, of <b>Twee spelers</b>.','Sleep met je vinger aan jouw kant van het scherm. Je batje beweegt mee.']],
+    [TEL,['Open Pong op een tablet of laptop en kies <b>Telefoon</b>.','Kies een niveau of <b>Twee spelers</b> en scan de QR-code met je telefoon.','Sleep met je duim over je telefoon. Je batje beweegt mee.']]]},
+  pool:{naam:'Pool',link:'pool/',tip:'Bij Pool heb je geen extra telefoon nodig. Speel je met z\'n tweeën, dan speel je om de beurt op hetzelfde scherm.',manieren:[
+    [ZELF,['Tik of sleep op de tafel om te richten.','Trek de balk rechts omlaag. Hoe verder, hoe harder.','Laat los om te stoten.']]]},
+  race:{naam:'Race',link:'../race/',tip:'Vraagt je iPhone om toestemming voor beweging? Sta dat toe, want anders werkt sturen door te kantelen niet.',manieren:[
+    [ZELF,['Kies <b>Op dit apparaat</b> en tik op Start.','Houd je apparaat dwars en kantel het om te sturen.','Gas zit rechtsonder, rem zit linksonder.']],
+    [TEL,['Open Race op een tablet of laptop, kies <b>Met extra telefoon</b> en tik op Start.','Scan de QR-code met de camera van je telefoon.','Houd je telefoon dwars, als een stuur, en druk op START.']]]}
+};
+const teken=tel=>'<svg aria-hidden="true" viewBox="0 0 240 110" fill="none" stroke="#dbe4ff" stroke-width="4" stroke-linejoin="round"><rect x="6" y="8" width="140" height="94" rx="10"/>'+
+  (tel?'<g style="stroke:var(--k)"><path d="M56 34h16v16H56zM82 34h16v16H82zM56 60h16v16H56zM84 62h12v12H84z"/><path d="M156 46q9 9 0 18M166 38q16 17 0 34" stroke-linecap="round"/></g><rect x="186" y="26" width="42" height="76" rx="7"/>'
+      :'<g style="stroke:var(--k)"><circle cx="76" cy="55" r="8" style="fill:var(--k)"/><circle cx="76" cy="55" r="22"/></g>')+'</svg>';
+const u=$('uitleg');
+function toon(k){
+  const s=SPEL[k];u.className=k;
+  u.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===k));
+  $('inhoud').innerHTML='<div class="manieren">'+s.manieren.map(([t,st])=>'<section class="manier">'+teken(t===TEL)+'<h3>'+t+'</h3><ol>'+st.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>').join('')+'</div><p class="tip">'+s.tip+'</p>';
+  $('uSpeel').href=s.link;$('uSpeel').textContent=s.naam+' spelen';
+}
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-uitleg]'),t=e.target.closest('[data-tab]');
+  if(o){toon(o.dataset.uitleg);u.showModal();u.scrollTop=0}
+  else if(t)toon(t.dataset.tab);
+  else if(e.target.closest('[data-dicht]')||e.target.nodeName==='DIALOG')e.target.closest('dialog').close();
+});
+$('appKnop').addEventListener('click',()=>$('app').showModal());
+/* al als app geopend? Dan is de tip niet nodig */
+if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)$('appKnop').hidden=true;
+})();
+</script>
+</body>
+</html>

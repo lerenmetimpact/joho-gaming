@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c120f">
+<title>Pool 8-ball</title>
+<style>
+/* VOICE: speels maar verzorgd, een echte kroegtafel in je hand
+   IDEA: een pooltafel van hout, laken en messing
+   PICTURE: de tafel zelf vult het scherm
+   COLOUR and TYPE: diep groen laken, warm hout, messing accent; systeemletter
+   LAYOUT: statusbalk boven, tafel midden, krachtbalk rechts */
+:root{color-scheme:dark;--bg:#0c120f;--panel:#141d18;--line:#25332b;--ink:#eef3ee;--mute:#9fb0a5;--brass:#e2b44f;--red:#e0553f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:52px}
+.pl{flex:0 0 auto;padding:5px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);opacity:.55;transition:opacity .2s,border-color .2s}
+.pl.active{opacity:1;border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.pl .nm{font-weight:700;font-size:13px;white-space:nowrap}
+.pl .bl{display:flex;align-items:center;gap:2px;height:14px;font-size:11px;color:var(--mute);white-space:nowrap}
+.mini{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:inset -1px -1px 2px rgba(0,0,0,.35)}
+#msg{flex:1;text-align:center;font-size:13px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ib{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;display:grid;place-items:center;cursor:pointer;touch-action:none}
+.ib:active{background:#1e2a23}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+aside{width:72px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 8px 10px 4px}
+#power{flex:1;width:46px;max-height:340px;border-radius:23px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}
+#pfill{position:absolute;left:0;right:0;top:0;height:0;background:linear-gradient(var(--brass),var(--red))}
+#plab{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.02em;pointer-events:none;writing-mode:vertical-rl}
+#overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,8,6,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:16px;touch-action:manipulation;z-index:5}
+#overlay.show{display:grid}
+.card{width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;touch-action:pan-y;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h1{margin:0 0 4px;font-size:34px;line-height:1.05;letter-spacing:-.01em}
+.card .sub{margin:0 0 18px;color:var(--mute)}
+.btns{display:grid;gap:10px}
+.btns button{height:50px;border-radius:14px;border:0;background:var(--brass);color:#1b1408;font:700 16px system-ui,sans-serif;cursor:pointer}
+.btns a{display:grid;place-items:center;height:50px;border-radius:14px;color:var(--ink);border:1px solid var(--line);font:700 16px system-ui,sans-serif;text-decoration:none}
+.btns button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+details{margin-top:16px;color:var(--mute);font-size:14px}
+summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6px 0}
+details ul{padding-left:18px;margin:6px 0 0}details li{margin:4px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="pl" id="p0"><div class="nm">Speler 1</div><div class="bl"></div></div>
+    <div id="msg"></div>
+    <div class="pl" id="p1"><div class="nm">Speler 2</div><div class="bl"></div></div>
+    <button class="ib" id="menuBtn" aria-label="Menu">☰</button>
+  </header>
+  <main>
+    <div id="stage"><canvas id="c"></canvas></div>
+    <aside>
+      <button class="ib" id="rotL" aria-label="Iets naar links draaien">↺</button>
+      <div id="power" aria-label="Krachtbalk: trek omlaag en laat los"><div id="pfill"></div><div id="plab">TREK OMLAAG</div></div>
+      <button class="ib" id="rotR" aria-label="Iets naar rechts draaien">↻</button>
+      <button class="ib" id="snd" aria-label="Geluid aan of uit">🔊</button>
+    </aside>
+  </main>
+</div>
+<div id="overlay" class="show"><div class="card" id="card"></div></div>
+
+<script>
+{
+'use strict';
+// ---------- constanten ----------
+const W=1000,H=500,R=14,RAIL=44,TAU=Math.PI*2;
+const MAXV=2400,A=140,K=0.55,E_BALL=0.95,E_CUSH=0.78,SUB=8,DT=1/60;
+const HEAD_X=250,FOOT_X=750;
+const POCKETS=[{x:-2,y:-2,r:30,vx:-6,vy:-6,vr:25},{x:500,y:-8,r:29,vx:500,vy:-11,vr:22},{x:1002,y:-2,r:30,vx:1006,vy:-6,vr:25},
+               {x:-2,y:502,r:30,vx:-6,vy:506,vr:25},{x:500,y:508,r:29,vx:500,vy:511,vr:22},{x:1002,y:502,r:30,vx:1006,vy:506,vr:25}];
+const COL={1:'#f2c21b',2:'#1f4fd1',3:'#d32b1f',4:'#5d2b8f',5:'#f07a14',6:'#1b8a40',7:'#7d1d1d',8:'#121212'};
+const colorOf=n=>COL[n>8?n-8:n];
+const $=id=>document.getElementById(id);
+const canvas=$('c'),ctx=canvas.getContext('2d'),stage=$('stage');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// ---------- toestand ----------
+let balls=[],state='menu',mode='2p',turn=0,groups=[null,null],ballInHand=false,breakShot=true;
+let shot=null,aim=0,power=0,fx=[],acc=0,rollTime=0,gameOn=false,legalNow=new Set(),breaker=0;
+let dpr=1,M=[1,0,0,1,0,0],inv=new DOMMatrix(),rotated=false,lastT=0;
+let activePtr=null,dragCue=false,grab={x:0,y:0};
+
+// ---------- hulpfuncties ----------
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);}
+function normA(a){return ((a+Math.PI)%TAU+TAU)%TAU-Math.PI;}
+function segDist(ax,ay,bx,by,px,py){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(ax+dx*t-px,ay+dy*t-py);}
+function stopDist(v){return v<=0?0:v/K-(A/(K*K))*Math.log(1+K*v/A);}
+function invStop(d){let lo=0,hi=8000;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(stopDist(m)<d)lo=m;else hi=m;}return hi;}
+const powerToSpeed=p=>60+(MAXV-60)*Math.pow(p,1.4);
+const speedToPower=v=>Math.pow(clamp((v-60)/(MAXV-60),0,1),1/1.4);
+const isCPU=t=>mode==='cpu'&&t===1;
+const pname=t=>mode==='cpu'?(t===0?'Jij':'Computer'):'Speler '+(t+1);
+const beurt=t=>mode==='cpu'&&t===0?'Jij bent aan de beurt':pname(t)+' is aan de beurt';
+const inGroup=(n,g)=>n!==0&&n!==8&&(g==='solid'?n<8:n>8);
+const remaining=g=>balls.filter(b=>!b.in&&inGroup(b.n,g)).length;
+
+function legalBalls(t){
+  const live=balls.filter(b=>!b.in&&b.n!==0),g=groups[t];
+  if(!g){const l=live.filter(b=>b.n!==8);return l.length?l:live;}
+  const own=live.filter(b=>inGroup(b.n,g));
+  return own.length?own:live.filter(b=>b.n===8);
+}
+function spotFree(x,y,ignore){
+  if(x<R||x>W-R||y<R||y>H-R)return false;
+  for(const p of POCKETS)if(Math.hypot(x-p.x,y-p.y)<p.r+3)return false;
+  for(const b of balls){if(b.in||b===ignore)continue;if(Math.hypot(b.x-x,b.y-y)<2*R+0.5)return false;}
+  return true;
+}
+function freeSpot(x,y,ignore){for(let d=0;d<W;d+=3){if(spotFree(x+d,y,ignore))return{x:x+d,y};if(spotFree(x-d,y,ignore))return{x:x-d,y};}return{x,y};}
+
+// ---------- nieuw spel ----------
+function rack(){
+  balls=[{n:0,x:HEAD_X,y:H/2,vx:0,vy:0,in:false}];
+  const sol=shuffle([1,2,3,4,5,6,7]),str=shuffle([9,10,11,12,13,14,15]),order=new Array(15);
+  order[4]=8;
+  const a=sol.pop(),b=str.pop();
+  if(Math.random()<.5){order[10]=a;order[14]=b;}else{order[10]=b;order[14]=a;}
+  const rest=shuffle([...sol,...str]);
+  for(let i=0;i<15;i++)if(order[i]===undefined)order[i]=rest.pop();
+  const sp=2*R+0.3;let k=0;
+  for(let row=0;row<5;row++)for(let j=0;j<=row;j++)
+    balls.push({n:order[k++],x:FOOT_X+row*sp*Math.sqrt(3)/2,y:H/2+(j-row/2)*sp,vx:0,vy:0,in:false});
+}
+function newGame(m,first){
+  mode=m;breaker=first;rack();fx=[];
+  turn=first;groups=[null,null];ballInHand=true;breakShot=true;power=0;gameOn=true;aim=0;
+  $('p0').querySelector('.nm').textContent=pname(0);
+  $('p1').querySelector('.nm').textContent=pname(1);
+  setMsg(isCPU(turn)?'De computer begint met de break.':pname(turn)+(mode==='cpu'?' begint':' begint')+'. Leg de witte bal neer en richt.');
+  hideOverlay();updateHUD();updatePowerUI();startTurn();
+}
+function startTurn(){
+  legalNow=new Set(legalBalls(turn).map(b=>b.n));
+  if(isCPU(turn)){state='ai';setTimeout(aiTurn,650);}
+  else{state='aim';aimAtNearest();}
+}
+function aimAtNearest(){
+  const c=balls[0];let best=null,bd=1e9;
+  for(const b of legalBalls(turn)){const d=Math.hypot(b.x-c.x,b.y-c.y);if(d<bd){bd=d;best=b;}}
+  if(best)aim=Math.atan2(best.y-c.y,best.x-c.x);
+}
+
+// ---------- stoot en natuurkunde ----------
+function shoot(speed){
+  const c=balls[0];
+  c.vx=Math.cos(aim)*speed;c.vy=Math.sin(aim)*speed;
+  const g=groups[turn];
+  shot={firstHit:null,potted:[],cuePotted:false,legal:new Set(legalNow),cleared:!!g&&remaining(g)===0,isBreak:breakShot};
+  state='rolling';acc=0;rollTime=0;power=0;ballInHand=false;updatePowerUI();sfx('cue',speed/MAXV+.2);
+}
+function pocketBall(b,p){
+  b.in=true;fx.push({n:b.n,x:b.x,y:b.y,px:p.vx,py:p.vy,t:0});b.vx=b.vy=0;
+  if(shot){if(b.n===0)shot.cuePotted=true;else shot.potted.push(b.n);}
+  sfx('pocket',.9);
+}
+function step(dt){
+  for(const b of balls){
+    if(b.in)continue;
+    const sp=Math.hypot(b.vx,b.vy);
+    if(sp>0){const ns=sp-(A+K*sp)*dt;if(ns<2){b.vx=b.vy=0;}else{const f=ns/sp;b.vx*=f;b.vy*=f;}}
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+  }
+  for(const b of balls){
+    if(b.in)continue;
+    let hit=false;
+    for(const p of POCKETS){if((b.x-p.x)**2+(b.y-p.y)**2<p.r*p.r){pocketBall(b,p);hit=true;break;}}
+    if(hit)continue;
+    if(b.x<R){b.x=R;if(b.vx<0){sfx('cushion',-b.vx/1600);b.vx=-b.vx*E_CUSH;b.vy*=.97;}}
+    else if(b.x>W-R){b.x=W-R;if(b.vx>0){sfx('cushion',b.vx/1600);b.vx=-b.vx*E_CUSH;b.vy*=.97;}}
+    if(b.y<R){b.y=R;if(b.vy<0){sfx('cushion',-b.vy/1600);b.vy=-b.vy*E_CUSH;b.vx*=.97;}}
+    else if(b.y>H-R){b.y=H-R;if(b.vy>0){sfx('cushion',b.vy/1600);b.vy=-b.vy*E_CUSH;b.vx*=.97;}}
+  }
+  for(let i=0;i<balls.length;i++){
+    const a=balls[i];if(a.in)continue;
+    for(let j=i+1;j<balls.length;j++){
+      const b=balls[j];if(b.in)continue;
+      const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+      if(d2>=4*R*R||d2===0)continue;
+      const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=(2*R-d)/2;
+      a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
+      const vrel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+      if(vrel<0){
+        const jj=(1+E_BALL)/2*vrel;
+        a.vx+=nx*jj;a.vy+=ny*jj;b.vx-=nx*jj;b.vy-=ny*jj;
+        sfx('click',-vrel/1400);
+        if(shot&&shot.firstHit===null&&a.n===0)shot.firstHit=b.n;
+      }
+    }
+  }
+}
+const anyMoving=()=>balls.some(b=>!b.in&&(b.vx||b.vy));
+
+// ---------- regels na de stoot ----------
+function endShot(){
+  const me=turn,opp=1-me,s=shot,potted=s.potted;
+  let foul=null;
+  if(s.firstHit===null)foul='geen bal geraakt';
+  else if(!s.legal.has(s.firstHit))foul='eerst de verkeerde bal geraakt';
+  if(s.cuePotted)foul='witte bal gepot';
+  breakShot=false;
+  if(potted.includes(8)){
+    if(s.isBreak){const b8=balls.find(b=>b.n===8),p=freeSpot(FOOT_X,H/2,b8);b8.x=p.x;b8.y=p.y;b8.in=false;}
+    else{
+      const win=s.cleared&&!foul;
+      return endGame(win?me:opp,win?pname(me)+' pot de 8 netjes.':(foul?'De 8 gepot, maar met een fout ('+foul+').':'De 8 is te vroeg gepot.'));
+    }
+  }
+  let msg='';
+  if(!groups[me]&&!s.isBreak&&!foul){
+    const f=potted.find(n=>n!==8);
+    if(f){const g=f<8?'solid':'stripe';groups[me]=g;groups[opp]=g==='solid'?'stripe':'solid';
+      msg=pname(me)+' speelt '+(g==='solid'?'heel (1–7)':'half (9–15)')+'. ';}
+  }
+  const ownPot=groups[me]?potted.some(n=>inGroup(n,groups[me])):potted.some(n=>n!==8);
+  if(s.cuePotted){const c=balls[0],p=freeSpot(HEAD_X,H/2,c);c.x=p.x;c.y=p.y;c.vx=c.vy=0;c.in=false;}
+  if(foul){turn=opp;ballInHand=true;msg+='Fout: '+foul+'. '+pname(opp)+' mag de witte bal neerleggen.';}
+  else if(ownPot)msg+=pname(me)+' mag nog een keer.';
+  else{turn=opp;msg+=beurt(opp)+'.';}
+  if(groups[turn]&&remaining(groups[turn])===0)msg+=' Nu de 8!';
+  setMsg(msg);updateHUD();startTurn();
+}
+function endGame(winner,reason){
+  gameOn=false;state='over';updateHUD();
+  const title=mode==='cpu'?(winner===0?'Jij wint!':'De computer wint'):pname(winner)+' wint!';
+  setMsg(title);
+  $('card').innerHTML='<h1>'+title+'</h1><p class="sub">'+reason+'</p><div class="btns"><button id="bAgain">Nog een potje</button><button class="ghost" id="bMenu">Menu</button></div>';
+  $('bAgain').onclick=()=>newGame(mode,1-breaker);
+  $('bMenu').onclick=renderMenu;
+  setTimeout(()=>$('overlay').classList.add('show'),700);
+}
+
+// ---------- computer ----------
+function pathClear(ax,ay,bx,by,skip){for(const b of balls){if(b.in||b.n===0||b===skip)continue;if(segDist(ax,ay,bx,by,b.x,b.y)<2*R+1)return false;}return true;}
+function evalPot(cx,cy,t,p){
+  let dx=p.x-t.x,dy=p.y-t.y;const d2=Math.hypot(dx,dy);dx/=d2;dy/=d2;
+  if(p.x===500&&Math.abs(dy)<.45)return null;
+  const gx=t.x-dx*2*R,gy=t.y-dy*2*R;
+  if(gx<R-1||gx>W-R+1||gy<R-1||gy>H-R+1)return null;
+  let ax=gx-cx,ay=gy-cy;const d1=Math.hypot(ax,ay);if(d1<2*R)return null;ax/=d1;ay/=d1;
+  const cos=ax*dx+ay*dy;if(cos<.3)return null;
+  if(!pathClear(cx,cy,gx,gy,t)||!pathClear(t.x,t.y,p.x,p.y,t))return null;
+  if(segDist(t.x,t.y,p.x,p.y,cx,cy)<2*R+1)return null;
+  const vObj=invStop(d2+60),vHit=vObj/(cos*(1+E_BALL)/2),v0=invStop(stopDist(vHit)+d1),speed=v0*1.15+30;
+  if(speed>MAXV)return null;
+  return{angle:Math.atan2(ay,ax),speed,score:Math.pow(cos,3)/(1+(d1+1.6*d2)/700)};
+}
+function aiPlan(){
+  const cue=balls[0];
+  if(breakShot){
+    const y=H/2+(Math.random()-.5)*60,pos={x:HEAD_X-20,y};
+    const apex=balls.filter(b=>b.n!==0).reduce((m,b)=>b.x<m.x?b:m);
+    return{pos,angle:Math.atan2(apex.y-y,apex.x-pos.x),speed:MAXV*.95};
+  }
+  const targets=legalBalls(turn),positions=[];
+  if(ballInHand){for(let x=70;x<=930;x+=86)for(let y=50;y<=450;y+=80)if(spotFree(x,y,cue))positions.push({x,y});}
+  else positions.push({x:cue.x,y:cue.y});
+  let best=null;
+  for(const pos of positions)for(const t of targets)for(const p of POCKETS){
+    const r=evalPot(pos.x,pos.y,t,p);if(r&&(!best||r.score>best.score))best={...r,pos};
+  }
+  if(best)return best;
+  const pos=ballInHand?freeSpot(HEAD_X,H/2,cue):{x:cue.x,y:cue.y};
+  let tb=targets[0],bd=1e9;
+  for(const t of targets){const d=Math.hypot(t.x-pos.x,t.y-pos.y)+(pathClear(pos.x,pos.y,t.x,t.y,t)?0:5000);if(d<bd){bd=d;tb=t;}}
+  return{pos,angle:Math.atan2(tb.y-pos.y,tb.x-pos.x),speed:Math.min(MAXV,invStop(bd%5000+300)*1.1)};
+}
+function aiTurn(){
+  if(state!=='ai')return;
+  const plan=aiPlan();
+  if(ballInHand&&plan.pos){balls[0].x=plan.pos.x;balls[0].y=plan.pos.y;}
+  const target=plan.angle+gauss()*.008,speed=Math.min(MAXV,plan.speed*(1+gauss()*.05));
+  const a0=aim,d=normA(target-a0),t0=performance.now();
+  setMsg('De computer richt…');
+  const anim=()=>{
+    if(state!=='ai')return;
+    const k=Math.min(1,(performance.now()-t0)/700),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    aim=a0+d*e;
+    if(k<1)return requestAnimationFrame(anim);
+    const t1=performance.now(),pt=speedToPower(speed);
+    const pull=()=>{
+      if(state!=='ai')return;
+      const k2=Math.min(1,(performance.now()-t1)/450);power=pt*k2;updatePowerUI();
+      if(k2<1)return requestAnimationFrame(pull);
+      setTimeout(()=>{if(state==='ai')shoot(speed);},150);
+    };
+    setTimeout(pull,250);
+  };
+  anim();
+}
+
+// ---------- tekenen ----------
+function layout(){
+  dpr=Math.min(window.devicePixelRatio||1,2.5);
+  const cw=stage.clientWidth,ch=stage.clientHeight;
+  canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);
+  const TW=W+2*RAIL,TH=H+2*RAIL,pad=6;
+  const sN=Math.min((cw-2*pad)/TW,(ch-2*pad)/TH),sR=Math.min((cw-2*pad)/TH,(ch-2*pad)/TW);
+  rotated=sR>sN*1.05;
+  const s=rotated?sR:sN;
+  if(!rotated){const ox=(cw-TW*s)/2,oy=(ch-TH*s)/2;M=[s,0,0,s,ox+RAIL*s,oy+RAIL*s];}
+  else{const ox=(cw-TH*s)/2,oy=(ch-TW*s)/2;M=[0,s,-s,0,ox+(H+RAIL)*s,oy+RAIL*s];}
+  inv=new DOMMatrix(M).inverse();
+}
+function toWorld(e){const r=canvas.getBoundingClientRect(),p=inv.transformPoint(new DOMPoint(e.clientX-r.left,e.clientY-r.top));return{x:p.x,y:p.y};}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawTable(){
+  rrect(-RAIL,-RAIL,W+2*RAIL,H+2*RAIL,26);
+  const g=ctx.createLinearGradient(0,-RAIL,0,H+RAIL);
+  g.addColorStop(0,'#7a4826');g.addColorStop(.08,'#5a321a');g.addColorStop(.92,'#5a321a');g.addColorStop(1,'#7a4826');
+  ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle='rgba(255,220,170,.18)';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#0a5230';ctx.fillRect(-16,-16,W+32,H+32);
+  const cg=ctx.createRadialGradient(W/2,H/2,40,W/2,H/2,W*.62);
+  cg.addColorStop(0,'#1f9e5f');cg.addColorStop(1,'#106a3c');
+  ctx.fillStyle=cg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=1.5;line(HEAD_X,0,HEAD_X,H);
+  ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(FOOT_X,H/2,3,0,TAU);ctx.fill();
+  ctx.fillStyle='#ecdcb8';
+  for(let i=1;i<8;i++){if(i===4)continue;const x=W*i/8;for(const y of[-30,H+30]){ctx.beginPath();ctx.arc(x,y,3.2,0,TAU);ctx.fill();}}
+  for(let i=1;i<4;i++){const y=H*i/4;for(const x of[-30,W+30]){ctx.beginPath();ctx.arc(x,y,3.2,0,TAU);ctx.fill();}}
+  for(const p of POCKETS){
+    ctx.fillStyle='#030403';ctx.beginPath();ctx.arc(p.vx,p.vy,p.vr,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(226,180,79,.35)';ctx.lineWidth=2;ctx.stroke();
+  }
+}
+function drawBall(x,y,n,alpha,scale){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(scale,scale);
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(2.5,3.5,R,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,R,0,TAU);
+  if(n===0||n>8)ctx.fillStyle='#f4f1e6';else ctx.fillStyle=colorOf(n);
+  ctx.fill();
+  if(n>8){ctx.save();ctx.clip();ctx.fillStyle=colorOf(n);ctx.fillRect(-R,-R*.55,2*R,R*1.1);ctx.restore();}
+  if(n>0){
+    ctx.fillStyle='#fbf8ef';ctx.beginPath();ctx.arc(0,0,R*.48,0,TAU);ctx.fill();
+    ctx.save();if(rotated)ctx.rotate(-Math.PI/2);
+    ctx.fillStyle='#161616';ctx.font='bold '+(n>9?R*.56:R*.64)+'px system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,0,R*.04);ctx.restore();
+  }
+  const hg=ctx.createRadialGradient(-R*.35,-R*.4,1,0,0,R);
+  hg.addColorStop(0,'rgba(255,255,255,.6)');hg.addColorStop(.35,'rgba(255,255,255,.08)');hg.addColorStop(1,'rgba(0,0,0,.3)');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.fill();
+  ctx.restore();
+}
+function trace(cx,cy,dx,dy){
+  let tMin=Infinity,hit=null;
+  for(const b of balls){
+    if(b.in||b.n===0)continue;
+    const fx_=cx-b.x,fy_=cy-b.y,bq=fx_*dx+fy_*dy,cq=fx_*fx_+fy_*fy_-4*R*R,disc=bq*bq-cq;
+    if(disc<0)continue;const t=-bq-Math.sqrt(disc);
+    if(t>0&&t<tMin){tMin=t;hit=b;}
+  }
+  let tw=Infinity;
+  if(dx>0)tw=Math.min(tw,(W-R-cx)/dx);if(dx<0)tw=Math.min(tw,(R-cx)/dx);
+  if(dy>0)tw=Math.min(tw,(H-R-cy)/dy);if(dy<0)tw=Math.min(tw,(R-cy)/dy);
+  if(tw<tMin)return{x:cx+dx*tw,y:cy+dy*tw,ball:null};
+  return{x:cx+dx*tMin,y:cy+dy*tMin,ball:hit};
+}
+function drawGuide(){
+  const c=balls[0],dx=Math.cos(aim),dy=Math.sin(aim),tr=trace(c.x,c.y,dx,dy);
+  ctx.save();ctx.lineCap='round';
+  ctx.setLineDash([10,8]);ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;line(c.x,c.y,tr.x,tr.y);ctx.setLineDash([]);
+  const bad=tr.ball&&!legalNow.has(tr.ball.n);
+  ctx.strokeStyle=bad?'rgba(255,95,75,.95)':'rgba(255,255,255,.85)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(tr.x,tr.y,R,0,TAU);ctx.stroke();
+  if(tr.ball){
+    const nx=(tr.ball.x-tr.x)/(2*R),ny=(tr.ball.y-tr.y)/(2*R),cos=dx*nx+dy*ny;
+    ctx.strokeStyle=bad?'rgba(255,95,75,.7)':'rgba(255,255,255,.6)';ctx.lineWidth=2.5;
+    const L=30+200*cos*cos;line(tr.ball.x,tr.ball.y,tr.ball.x+nx*L,tr.ball.y+ny*L);
+    const tx=dx-cos*nx,ty=dy-cos*ny,tl=Math.hypot(tx,ty);
+    if(tl>.05){ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=2;line(tr.x,tr.y,tr.x+tx/tl*90*tl,tr.y+ty/tl*90*tl);}
+  }
+  ctx.restore();
+}
+function drawCue(){
+  const c=balls[0],dx=Math.cos(aim),dy=Math.sin(aim),s=R+6+power*90,L=440,px=-dy,py=dx;
+  const x1=c.x-dx*s,y1=c.y-dy*s,x2=c.x-dx*(s+L),y2=c.y-dy*(s+L);
+  const poly=(o)=>{ctx.beginPath();ctx.moveTo(x1+px*2.8+o,y1+py*2.8+o*1.3);ctx.lineTo(x2+px*6+o,y2+py*6+o*1.3);ctx.lineTo(x2-px*6+o,y2-py*6+o*1.3);ctx.lineTo(x1-px*2.8+o,y1-py*2.8+o*1.3);ctx.closePath();};
+  ctx.fillStyle='rgba(0,0,0,.28)';poly(3);ctx.fill();
+  const g=ctx.createLinearGradient(x1,y1,x2,y2);
+  g.addColorStop(0,'#f3efe2');g.addColorStop(.025,'#f3efe2');g.addColorStop(.026,'#3b6db0');g.addColorStop(.045,'#3b6db0');
+  g.addColorStop(.046,'#ead2a0');g.addColorStop(.58,'#c99a5b');g.addColorStop(.585,'#e2b44f');g.addColorStop(.6,'#e2b44f');
+  g.addColorStop(.605,'#2c1a0e');g.addColorStop(1,'#1a0f08');
+  ctx.fillStyle=g;poly(0);ctx.fill();
+}
+function draw(now){
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.setTransform(dpr*M[0],dpr*M[1],dpr*M[2],dpr*M[3],dpr*M[4],dpr*M[5]);
+  drawTable();
+  const human=state==='aim';
+  if(ballInHand&&human&&breakShot){ctx.fillStyle='rgba(255,255,255,.05)';ctx.fillRect(0,0,HEAD_X,H);}
+  for(const f of fx){const k=Math.min(1,f.t/.22);drawBall(f.x+(f.px-f.x)*k,f.y+(f.py-f.y)*k,f.n,1-k,1-.45*k);}
+  for(const b of balls)if(!b.in)drawBall(b.x,b.y,b.n,1,1);
+  if((human||state==='ai')&&!balls[0].in){
+    drawGuide();
+    if(ballInHand&&human){ctx.strokeStyle='rgba(226,180,79,.85)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(balls[0].x,balls[0].y,R+6+2.5*Math.sin(now/220),0,TAU);ctx.stroke();}
+    drawCue();
+  }
+}
+function frame(t){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  if(state==='rolling'){
+    acc+=dt;rollTime+=dt;
+    while(acc>=DT){for(let i=0;i<SUB;i++)step(DT/SUB);acc-=DT;}
+    if(rollTime>25)for(const b of balls){b.vx=b.vy=0;}
+    if(!anyMoving())endShot();
+  }
+  for(const f of fx)f.t+=dt;
+  fx=fx.filter(f=>f.t<.25);
+  draw(t);
+}
+
+// ---------- HUD ----------
+function setMsg(t){$('msg').textContent=t;}
+function mini(n){const c=colorOf(n);return n>8?'<i class="mini" style="background:linear-gradient(#f4f1e6 28%,'+c+' 28% 72%,#f4f1e6 72%)"></i>':'<i class="mini" style="background:'+c+'"></i>';}
+function updateHUD(){
+  for(const t of[0,1]){
+    const el=$('p'+t),g=groups[t];
+    el.classList.toggle('active',gameOn&&turn===t);
+    let h;
+    if(!g)h='open tafel';
+    else{const l=balls.filter(b=>!b.in&&inGroup(b.n,g)).map(b=>b.n).sort((a,b)=>a-b);h=l.length?l.map(mini).join(''):mini(8)+'&nbsp;nu de 8';}
+    el.querySelector('.bl').innerHTML=h;
+  }
+}
+function updatePowerUI(){$('pfill').style.height=(power*100)+'%';}
+
+// ---------- invoer ----------
+const canAct=()=>state==='aim'&&!isCPU(turn);
+function setAim(p){const c=balls[0];if(Math.hypot(p.x-c.x,p.y-c.y)>R*.6)aim=Math.atan2(p.y-c.y,p.x-c.x);}
+function moveCue(x,y){
+  const c=balls[0];
+  x=clamp(x,R,breakShot?HEAD_X:W-R);y=clamp(y,R,H-R);
+  if(spotFree(x,y,c)){c.x=x;c.y=y;}
+}
+canvas.addEventListener('pointerdown',e=>{
+  initAudio();if(!canAct())return;
+  e.preventDefault();canvas.setPointerCapture(e.pointerId);activePtr=e.pointerId;
+  const p=toWorld(e),c=balls[0];
+  if(ballInHand&&Math.hypot(p.x-c.x,p.y-c.y)<R*3.2){dragCue=true;grab={x:c.x-p.x,y:c.y-p.y};}
+  else{dragCue=false;setAim(p);}
+});
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerId!==activePtr||!canAct())return;
+  const p=toWorld(e);
+  if(dragCue)moveCue(p.x+grab.x,p.y+grab.y);else setAim(p);
+});
+const ptrEnd=()=>{activePtr=null;dragCue=false;};
+canvas.addEventListener('pointerup',ptrEnd);canvas.addEventListener('pointercancel',ptrEnd);
+
+const pw=$('power');let pwStart=null;
+pw.addEventListener('pointerdown',e=>{
+  initAudio();if(!canAct())return;
+  e.preventDefault();pw.setPointerCapture(e.pointerId);pwStart=e.clientY;power=0;updatePowerUI();
+});
+pw.addEventListener('pointermove',e=>{
+  if(pwStart===null)return;
+  const span=Math.min(pw.clientHeight*.9,280);
+  power=clamp((e.clientY-pwStart)/span,0,1);updatePowerUI();
+});
+pw.addEventListener('pointerup',()=>{
+  if(pwStart===null)return;pwStart=null;
+  if(power>.03&&canAct())shoot(powerToSpeed(power));else{power=0;updatePowerUI();}
+});
+pw.addEventListener('pointercancel',()=>{pwStart=null;power=0;updatePowerUI();});
+
+function holdRotate(btn,dir){
+  let timer=null,t0=0;
+  const tick=()=>{if(!canAct())return;aim+=dir*(performance.now()-t0>800?.006:.0015);timer=setTimeout(tick,35);};
+  btn.addEventListener('pointerdown',e=>{
+    initAudio();if(!canAct())return;e.preventDefault();btn.setPointerCapture(e.pointerId);
+    t0=performance.now();aim+=dir*.0015;timer=setTimeout(tick,280);
+  });
+  const stop=()=>{clearTimeout(timer);timer=null;};
+  btn.addEventListener('pointerup',stop);btn.addEventListener('pointercancel',stop);btn.addEventListener('lostpointercapture',stop);
+}
+holdRotate($('rotL'),-1);holdRotate($('rotR'),1);
+window.addEventListener('keydown',e=>{
+  if(!canAct())return;
+  if(e.key==='ArrowLeft'){aim-=e.shiftKey?.02:.002;e.preventDefault();}
+  if(e.key==='ArrowRight'){aim+=e.shiftKey?.02:.002;e.preventDefault();}
+});
+
+// ---------- geluid ----------
+let actx=null,soundOn=true,lastClick=0;
+function initAudio(){
+  if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)();}catch(err){actx=null;}}
+  if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});
+}
+function sfx(type,v){
+  if(!soundOn||!actx)return;
+  v=Math.min(1,v);if(v<.03)return;
+  const now=actx.currentTime;
+  if(type==='click'){if(now-lastClick<.012)return;lastClick=now;}
+  const S={click:[2400,900,.045,'triangle',.45],cushion:[180,90,.09,'sine',.6],pocket:[170,55,.24,'sine',.8],cue:[900,300,.05,'triangle',.4]}[type];
+  try{
+    const o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);
+    o.type=S[3];o.frequency.setValueAtTime(S[0],now);o.frequency.exponentialRampToValueAtTime(S[1],now+S[2]);
+    g.gain.setValueAtTime(S[4]*v,now);g.gain.exponentialRampToValueAtTime(.0001,now+S[2]);
+    o.start(now);o.stop(now+S[2]+.02);
+  }catch(err){}
+}
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'🔊':'🔇';initAudio();});
+
+// ---------- menu ----------
+let pausedState=null;
+function hideOverlay(){$('overlay').classList.remove('show');}
+function renderMenu(){
+  $('card').innerHTML=
+    '<h1>Pool</h1><p class="sub">8-ball voor je telefoon of tablet</p><div class="btns">'+
+    (gameOn?'<button id="bRes" class="ghost">Verder spelen</button>':'')+
+    '<button id="b2p">2 spelers</button><button id="bCpu">Tegen de computer</button><a href="../">Terug naar de hal</a></div>'+
+    '<details><summary>Hoe speel je?</summary><ul>'+
+    '<li><b>Richten:</b> tik of sleep op de tafel. De stippellijn laat zien waar de witte bal heen gaat.</li>'+
+    '<li><b>Fijn richten:</b> houd ↺ of ↻ ingedrukt.</li>'+
+    '<li><b>Stoten:</b> trek de balk rechts omlaag en laat los. Hoe verder je trekt, hoe harder.</li>'+
+    '<li><b>Toch niet stoten?</b> Schuif terug naar boven en laat dan los.</li>'+
+    '<li><b>Doel:</b> pot eerst al jouw ballen, heel (1–7) of half (9–15). Daarna pot je de 8.</li>'+
+    '<li>De eerste bal die je pot na de break, bepaalt jouw groep.</li>'+
+    '<li><b>Fout</b> (witte bal gepot, niets geraakt, of eerst de verkeerde bal)? Dan mag de ander de witte bal neerleggen waar hij wil.</li>'+
+    '<li>Pot je de 8 te vroeg of met een fout? Dan verlies je.</li></ul></details>';
+  $('overlay').classList.add('show');
+  $('b2p').onclick=()=>newGame('2p',0);
+  $('bCpu').onclick=()=>newGame('cpu',0);
+  if(gameOn)$('bRes').onclick=()=>{hideOverlay();if(pausedState==='ai'){state='ai';setTimeout(aiTurn,300);}else if(pausedState)state=pausedState;pausedState=null;};
+}
+$('menuBtn').addEventListener('click',()=>{
+  if(state==='rolling')return;
+  if(gameOn&&state!=='menu'){pausedState=state;state='menu';}
+  renderMenu();
+});
+
+window.addEventListener('resize',layout);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',layout);
+rack();layout();updateHUD();setMsg('Kies hoe je wilt spelen.');renderMenu();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
