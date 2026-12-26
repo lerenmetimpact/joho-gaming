@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e20">
-<meta name="description" content="Pong, Pool en Race in één gamehal. Speel op je eigen scherm of gebruik je telefoon als controller.">
+<meta name="description" content="Pong, Pool, Race en IJsrun in één gamehal. Speel op je eigen scherm, met je telefoon of met je lichaam.">
 <title>JOHO-Gaming</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png">
@@ -22,14 +22,15 @@
 *{box-sizing:border-box;min-width:0}
 html{height:100%;background:var(--nacht)}
 body{margin:0;min-height:100%;color:#fff;font:500 17px/1.4 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-.pong{--k:#ff8a1f;--op:#2b1200}.pool{--k:#35d07f;--op:#03230f}.race{--k:#25d0e6;--op:#01262b}
+.pong{--k:#ff8a1f;--op:#2b1200}.pool{--k:#35d07f;--op:#03230f}.race{--k:#25d0e6;--op:#01262b}.ijsrun{--k:#b9a0ff;--op:#1b0c40}
 #hal{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 .wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:18px;
   padding:calc(18px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
 header{text-align:center}
 h1{margin:0;font:400 clamp(44px,8vw,84px)/1 "Tilt Neon",sans-serif;color:#fff3dc;text-shadow:0 0 8px #ff8a1f,0 0 26px #ff8a1f,0 0 60px #d95f00}
 header p{margin:10px 0 0;font-size:20px;color:var(--zacht)}
-main{width:100%;max-width:1060px;display:grid;grid-template-columns:repeat(3,minmax(0,300px));justify-content:space-around;gap:28px}
+main{width:100%;max-width:1360px;display:grid;grid-template-columns:repeat(4,minmax(0,300px));justify-content:space-around;gap:28px}
+@media (max-width:1240px){main{gap:20px}}
 
 /* speelkast */
 .kast h2{margin:0;padding:12px 0;text-align:center;font:400 32px/1 Bungee,sans-serif;color:var(--op);background:var(--k);border-radius:12px 12px 0 0;box-shadow:0 0 34px color-mix(in srgb,var(--k) 55%,transparent)}
@@ -51,10 +52,10 @@ dialog{width:min(860px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:
 dialog::backdrop{background:rgba(5,7,16,.78)}
 .kop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 dialog h2{margin:0;font:400 32px/1.1 "Tilt Neon",sans-serif}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
 .tabs button{min-height:48px;border:3px solid var(--k);border-radius:10px;background:transparent;color:#fff;font:400 20px/1 Bungee,sans-serif;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--k);color:var(--op)}
-.manieren{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+.manieren{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
 .manier{padding:18px 20px 20px;border-radius:14px;background:#1a2652}
 .manier svg{display:block;width:150px;height:auto}
 .manier h3{margin:10px 0 12px;font-size:22px;line-height:1.2}
@@ -65,13 +66,14 @@ li::before{content:counter(s);position:absolute;left:0;top:-2px;width:30px;heigh
 #app{--k:#ffd34d}
 
 @media (min-width:601px) and (max-width:900px){main{gap:22px}.scherm{padding:10px}.kast h2{font-size:26px}.voet{padding:14px 10px}}
-@media (min-width:601px) and (max-height:760px){.wrap{gap:12px}h1{font-size:52px}header p{margin-top:4px;font-size:17px}main{grid-template-columns:repeat(3,minmax(0,250px))}.kast h2{font-size:24px;padding:9px 0}.scherm{padding:10px}.voet{padding:10px 12px 12px;gap:8px}.voet p{display:none}.knop{min-height:44px}}
+@media (min-width:601px) and (max-height:760px){.wrap{gap:12px}h1{font-size:52px}header p{margin-top:4px;font-size:17px}main{grid-template-columns:repeat(4,minmax(0,250px))}.kast h2{font-size:24px;padding:9px 0}.scherm{padding:10px}.voet{padding:10px 12px 12px;gap:8px}.voet p{display:none}.knop{min-height:44px}}
+@media (min-width:601px) and (max-width:1100px) and (orientation:portrait){main{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center;gap:26px}}
 @media (max-width:600px){
   .wrap{justify-content:flex-start;gap:20px}
   main{grid-template-columns:minmax(0,420px);justify-content:center;gap:22px}
   .kast h2{font-size:26px;padding:9px 0}.scherm{padding:0;border-width:0 4px}.beeld{aspect-ratio:2.3;border-radius:0;box-shadow:none}.race .beeld img{object-position:50% 85%}
   .paneel,.voet p{display:none}.voet{grid-template-columns:1fr 1fr;padding:12px;border-width:0 4px 4px;border-radius:0 0 12px 12px}
-  .knop.vol{font-size:18px}dialog{padding:16px}.tabs button{font-size:17px}dialog h2{font-size:27px}
+  .knop.vol{font-size:18px}dialog{padding:16px}.tabs{grid-template-columns:1fr 1fr}.tabs button{font-size:17px}dialog h2{font-size:27px}
 }
 @media (prefers-reduced-motion:no-preference){
   .buis{animation:flik 7s infinite}.buis.b{animation-delay:-3s}
@@ -125,13 +127,19 @@ li::before{content:counter(s);position:absolute;left:0;top:-2px;width:30px;heigh
 <svg class="paneel" aria-hidden="true" viewBox="0 0 330 58"><path d="M15 0H315L330 44V58H0V44z" fill="#26325f"/><path d="M0 44H330V58H0z" fill="#25d0e6"/><ellipse cx="165" cy="21" rx="46" ry="16" fill="none" stroke="#0b1024" stroke-width="9"/><path d="M121 21H209" stroke="#0b1024" stroke-width="7"/><circle cx="165" cy="21" r="8" fill="#ff5a4d"/></svg>
 <div class="voet"><p>Alleen of met z'n tweeën</p><a class="knop vol" href="../race/" aria-label="Race spelen">Spelen</a><button class="knop" type="button" data-uitleg="race" aria-label="Hoe werkt Race?">Hoe werkt het?</button></div>
 </section>
+<section class="kast ijsrun">
+<h2>IJSRUN</h2>
+<a class="scherm" href="../Ijsrun/" tabindex="-1" aria-hidden="true"><span class="beeld"><img src="img/ijsrun.jpg" alt="" width="640" height="400"></span></a>
+<svg class="paneel" aria-hidden="true" viewBox="0 0 330 58"><path d="M15 0H315L330 44V58H0V44z" fill="#26325f"/><path d="M0 44H330V58H0z" fill="#b9a0ff"/><g fill="#dbe4ff"><path d="M112 22l14-12v7h14v10h-14v7z"/><path d="M218 22l-14-12v7h-14v10h14v7z"/></g><path d="M165 6l11 13h-7v8h-8v-8h-7z" fill="#ffd34d"/><path d="M165 41l9-10h-18z" fill="#ff5a4d"/></svg>
+<div class="voet"><p>Speel met je hele lijf</p><a class="knop vol" href="../Ijsrun/" aria-label="IJsrun spelen">Spelen</a><button class="knop" type="button" data-uitleg="ijsrun" aria-label="Hoe werkt IJsrun?">Hoe werkt het?</button></div>
+</section>
 </main>
 <button class="app" type="button" id="appKnop">Zet JOHO-Gaming als app op je beginscherm</button>
 </div>
 
 <dialog id="uitleg" aria-labelledby="uKop">
 <div class="kop"><h2 id="uKop">Hoe werkt het?</h2><button class="knop" type="button" data-dicht>Sluiten</button></div>
-<div class="tabs"><button type="button" class="pong" data-tab="pong">PONG</button><button type="button" class="pool" data-tab="pool">POOL</button><button type="button" class="race" data-tab="race">RACE</button></div>
+<div class="tabs"><button type="button" class="pong" data-tab="pong">PONG</button><button type="button" class="pool" data-tab="pool">POOL</button><button type="button" class="race" data-tab="race">RACE</button><button type="button" class="ijsrun" data-tab="ijsrun">IJSRUN</button></div>
 <div id="inhoud"></div>
 <a class="knop vol" id="uSpeel" href="../Pong/">Spelen</a>
 </dialog>
@@ -148,7 +156,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-2px;width:30px;heigh
 (()=>{
 const $=id=>document.getElementById(id);
 /* Uitleg per spel. Aanpassen? Wijzig alleen de teksten hieronder. */
-const ZELF='Op dit apparaat',TEL='Met je telefoon erbij';
+const ZELF='Op dit apparaat',TEL='Met je telefoon erbij',LIJF='Met je lichaam';
 const SPEL={
   pong:{naam:'Pong',link:'../Pong/',tip:'Speel je met z\'n tweeën met telefoons? Dan krijgt elke speler een eigen QR-code.',manieren:[
     [ZELF,['Houd je apparaat dwars en laat <b>Aanraken</b> aanstaan.','Kies een niveau, of <b>Twee spelers</b>.','Sleep met je vinger aan jouw kant van het scherm. Je batje beweegt mee.']],
@@ -157,16 +165,20 @@ const SPEL={
     [ZELF,['Tik of sleep op de tafel om te richten.','Trek de balk rechts omlaag. Hoe verder, hoe harder.','Laat los om te stoten.']]]},
   race:{naam:'Race',link:'../race/',tip:'Vraagt je iPhone om toestemming voor beweging? Sta dat toe, want anders werkt sturen door te kantelen niet.',manieren:[
     [ZELF,['Kies <b>Op dit apparaat</b> en tik op Start.','Houd je apparaat dwars en kantel het om te sturen.','Gas zit rechtsonder, rem zit linksonder.']],
-    [TEL,['Open Race op een tablet of laptop, kies <b>Met extra telefoon</b> en tik op Start.','Scan de QR-code met de camera van je telefoon.','Houd je telefoon dwars, als een stuur, en druk op START.']]]}
+    [TEL,['Open Race op een tablet of laptop, kies <b>Met extra telefoon</b> en tik op Start.','Scan de QR-code met de camera van je telefoon.','Houd je telefoon dwars, als een stuur, en druk op START.']]]},
+  ijsrun:{naam:'IJsrun',link:'../Ijsrun/',tip:'Speel je met je lichaam? Zorg voor vrije ruimte, goed licht en niemand achter je in beeld. Begin met het tempo <b>Rustig</b>.',manieren:[
+    [ZELF,['Kies <b>Speel op dit scherm</b>.','Veeg naar links, rechts, omhoog of omlaag. Op een laptop gebruik je de pijltjestoetsen.','Ontwijk sneeuwpoppen, spring over boomstammen en glijd onder poortjes door.']],
+    [TEL,['Open IJsrun op een tablet of laptop en kies <b>Speel met je telefoon</b>.','Scan de QR-code. Iedereen die meedoet, scant dezelfde code.','Druk op START als jij aan de beurt bent. Bestuur met vegen, tikken of kantelen.']],
+    [LIJF,['Kies <b>Speel met je lichaam</b> en daarna welke camera je volgt: van dit apparaat, of van een tablet of telefoon.','Ga ervoor staan met je hoofd tot je heupen in beeld en sta even stil.','Stap opzij, spring en buk. Steek na afloop beide armen omhoog voor de volgende beurt.']]]}
 };
-const teken=tel=>'<svg aria-hidden="true" viewBox="0 0 240 110" fill="none" stroke="#dbe4ff" stroke-width="4" stroke-linejoin="round"><rect x="6" y="8" width="140" height="94" rx="10"/>'+
-  (tel?'<g style="stroke:var(--k)"><path d="M56 34h16v16H56zM82 34h16v16H82zM56 60h16v16H56zM84 62h12v12H84z"/><path d="M156 46q9 9 0 18M166 38q16 17 0 34" stroke-linecap="round"/></g><rect x="186" y="26" width="42" height="76" rx="7"/>'
+const teken=t=>'<svg aria-hidden="true" viewBox="0 0 240 110" fill="none" stroke="#dbe4ff" stroke-width="4" stroke-linejoin="round"><rect x="6" y="8" width="140" height="94" rx="10"/>'+
+  (t===LIJF?'<circle cx="76" cy="24" r="4" style="stroke:var(--k)"/><g stroke-linecap="round" style="stroke:var(--k)"><circle cx="198" cy="22" r="11"/><path d="M198 36v32M198 68l-15 32M198 68l17 30M198 46l-24-14M198 46l24-14"/></g>':t===TEL?'<g style="stroke:var(--k)"><path d="M56 34h16v16H56zM82 34h16v16H82zM56 60h16v16H56zM84 62h12v12H84z"/><path d="M156 46q9 9 0 18M166 38q16 17 0 34" stroke-linecap="round"/></g><rect x="186" y="26" width="42" height="76" rx="7"/>'
       :'<g style="stroke:var(--k)"><circle cx="76" cy="55" r="8" style="fill:var(--k)"/><circle cx="76" cy="55" r="22"/></g>')+'</svg>';
 const u=$('uitleg');
 function toon(k){
   const s=SPEL[k];u.className=k;
   u.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===k));
-  $('inhoud').innerHTML='<div class="manieren">'+s.manieren.map(([t,st])=>'<section class="manier">'+teken(t===TEL)+'<h3>'+t+'</h3><ol>'+st.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>').join('')+'</div><p class="tip">'+s.tip+'</p>';
+  $('inhoud').innerHTML='<div class="manieren">'+s.manieren.map(([t,st])=>'<section class="manier">'+teken(t)+'<h3>'+t+'</h3><ol>'+st.map(x=>'<li>'+x+'</li>').join('')+'</ol></section>').join('')+'</div><p class="tip">'+s.tip+'</p>';
   $('uSpeel').href=s.link;$('uSpeel').textContent=s.naam+' spelen';
 }
 document.addEventListener('click',e=>{
