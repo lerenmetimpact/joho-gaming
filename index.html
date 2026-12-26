@@ -55,7 +55,7 @@ dialog h2{margin:0;font:400 32px/1.1 "Tilt Neon",sans-serif}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
 .tabs button{min-height:48px;border:3px solid var(--k);border-radius:10px;background:transparent;color:#fff;font:400 20px/1 Bungee,sans-serif;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--k);color:var(--op)}
-.manieren{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+.manieren{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
 .manier{padding:18px 20px 20px;border-radius:14px;background:#1a2652}
 .manier svg{display:block;width:150px;height:auto}
 .manier h3{margin:10px 0 12px;font-size:22px;line-height:1.2}
@@ -156,7 +156,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-2px;width:30px;heigh
 (()=>{
 const $=id=>document.getElementById(id);
 /* Uitleg per spel. Aanpassen? Wijzig alleen de teksten hieronder. */
-const ZELF='Op dit apparaat',TEL='Met je telefoon erbij',LIJF='Met je lichaam';
+const ZELF='Op dit apparaat',TEL='Met je telefoon erbij',LIJF='Met je lichaam, op één apparaat',LIJF2='Met je lichaam, met een extra camera';
 const SPEL={
   pong:{naam:'Pong',link:'../Pong/',tip:'Speel je met z\'n tweeën met telefoons? Dan krijgt elke speler een eigen QR-code.',manieren:[
     [ZELF,['Houd je apparaat dwars en laat <b>Aanraken</b> aanstaan.','Kies een niveau, of <b>Twee spelers</b>.','Sleep met je vinger aan jouw kant van het scherm. Je batje beweegt mee.']],
@@ -166,13 +166,14 @@ const SPEL={
   race:{naam:'Race',link:'../race/',tip:'Vraagt je iPhone om toestemming voor beweging? Sta dat toe, want anders werkt sturen door te kantelen niet.',manieren:[
     [ZELF,['Kies <b>Op dit apparaat</b> en tik op Start.','Houd je apparaat dwars en kantel het om te sturen.','Gas zit rechtsonder, rem zit linksonder.']],
     [TEL,['Open Race op een tablet of laptop, kies <b>Met extra telefoon</b> en tik op Start.','Scan de QR-code met de camera van je telefoon.','Houd je telefoon dwars, als een stuur, en druk op START.']]]},
-  ijsrun:{naam:'IJsrun',link:'../Ijsrun/',tip:'Speel je met je lichaam? Zorg voor vrije ruimte, goed licht en niemand achter je in beeld. Begin met het tempo <b>Rustig</b>.',manieren:[
-    [ZELF,['Kies <b>Speel op dit scherm</b>.','Veeg naar links, rechts, omhoog of omlaag. Op een laptop gebruik je de pijltjestoetsen.','Ontwijk sneeuwpoppen, spring over boomstammen en glijd onder poortjes door.']],
-    [TEL,['Open IJsrun op een tablet of laptop en kies <b>Speel met je telefoon</b>.','Scan de QR-code. Iedereen die meedoet, scant dezelfde code.','Druk op START als jij aan de beurt bent. Bestuur met vegen, tikken of kantelen.']],
-    [LIJF,['Kies <b>Speel met je lichaam</b> en daarna welke camera je volgt: van dit apparaat, of van een tablet of telefoon.','Ga ervoor staan met je hoofd tot je heupen in beeld en sta even stil.','Stap opzij, spring en buk. Steek na afloop beide armen omhoog voor de volgende beurt.']]]}
+  ijsrun:{naam:'IJsrun',link:'../Ijsrun/',tip:'<b>Dit kom je tegen:</b> ga opzij voor een sneeuwpop of sneeuwschuiver, spring over boomstammen en buk voor een blauw poortje. <b>Speel je met je lichaam?</b> Zorg voor vrije ruimte, goed licht en niemand achter je in beeld. Begin met het tempo Rustig.',manieren:[
+    [ZELF,['Kies een tempo en vul je naam in.','Tik op <b>Speel op dit scherm</b>.','Tablet of telefoon: veeg naar links, rechts, omhoog om te springen of omlaag om te bukken.','Laptop: gebruik de pijltjestoetsen.']],
+    [TEL,['Open IJsrun op een tablet of laptop, kies een tempo en tik op <b>Speel met je telefoon</b>.','Scan de QR-code met de camera van je telefoon en open de link.','Vul op je telefoon je naam in en kies <b>Vegen of tikken</b> of <b>Kantelen</b>.','Druk op je telefoon op START. Kijk naar het grote scherm en speel.','Speel je met meer mensen? Iedereen scant dezelfde code. Wie op START drukt, is aan de beurt.']],
+    [LIJF,['Kies <b>Speel met je lichaam</b>, daarna een tempo en je naam.','Tik op <b>Camera van dit apparaat</b> en geef toestemming voor de camera.','Zet het apparaat stevig neer en ga 1,5 tot 2,5 meter ervoor staan. Je hoofd tot je heupen moeten in beeld zijn.','Sta even stil. Het spel telt af en begint vanzelf.','Stap naar links of rechts, spring en buk. Stap daarna terug naar het midden.','Klaar? Steek beide armen omhoog voor de volgende beurt.']],
+    [LIJF2,['Open IJsrun op het grote scherm, bijvoorbeeld een laptop aan de tv, of een tablet.','Kies <b>Speel met je lichaam</b> en daarna <b>Tablet/telefoon als camera</b>.','Scan de QR-code met de tablet of telefoon die jou gaat volgen. Zet beide apparaten op dezelfde wifi.','Vul daar je naam in, tik op CAMERA AANZETTEN en geef toestemming.','Zet dat apparaat vlak bij het grote scherm, met de voorkant naar je toe. Een telefoon leg je op zijn kant.','Ga ervoor staan en sta even stil. Het spel begint vanzelf.']]]}
 };
 const teken=t=>'<svg aria-hidden="true" viewBox="0 0 240 110" fill="none" stroke="#dbe4ff" stroke-width="4" stroke-linejoin="round"><rect x="6" y="8" width="140" height="94" rx="10"/>'+
-  (t===LIJF?'<circle cx="76" cy="24" r="4" style="stroke:var(--k)"/><g stroke-linecap="round" style="stroke:var(--k)"><circle cx="198" cy="22" r="11"/><path d="M198 36v32M198 68l-15 32M198 68l17 30M198 46l-24-14M198 46l24-14"/></g>':t===TEL?'<g style="stroke:var(--k)"><path d="M56 34h16v16H56zM82 34h16v16H82zM56 60h16v16H56zM84 62h12v12H84z"/><path d="M156 46q9 9 0 18M166 38q16 17 0 34" stroke-linecap="round"/></g><rect x="186" y="26" width="42" height="76" rx="7"/>'
+  (t===LIJF||t===LIJF2?'<circle cx="76" cy="24" r="4" style="stroke:var(--k)"/><g stroke-linecap="round" style="stroke:var(--k)"><circle cx="198" cy="22" r="11"/><path d="M198 36v32M198 68l-15 32M198 68l17 30M198 46l-24-14M198 46l24-14"/></g>':t===TEL?'<g style="stroke:var(--k)"><path d="M56 34h16v16H56zM82 34h16v16H82zM56 60h16v16H56zM84 62h12v12H84z"/><path d="M156 46q9 9 0 18M166 38q16 17 0 34" stroke-linecap="round"/></g><rect x="186" y="26" width="42" height="76" rx="7"/>'
       :'<g style="stroke:var(--k)"><circle cx="76" cy="55" r="8" style="fill:var(--k)"/><circle cx="76" cy="55" r="22"/></g>')+'</svg>';
 const u=$('uitleg');
 function toon(k){
